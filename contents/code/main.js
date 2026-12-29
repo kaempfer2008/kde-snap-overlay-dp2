@@ -1222,6 +1222,55 @@ function atSideEdge(x, area) {
     return x <= area.x + 20 || x >= area.x + area.width - 20;
 }
 
+/**
+ * Edge/corner proximity for the testweise edge marking (Phase 4): cursor
+ * within `distance` px of a left/right/bottom edge or a corner of `area`.
+ * Corners take precedence over plain edges; the top edge is popup territory
+ * and never returned. Returns "left" | "right" | "bottom" |
+ * "topLeft" | "topRight" | "bottomLeft" | "bottomRight" | "".
+ * @param {{x: number, y: number}} pos
+ * @param {{x: number, y: number, width: number, height: number}} area
+ * @param {number} distance
+ * @returns {string}
+ */
+function edgeProximity(pos, area, distance) {
+    if (!pos || !area || !(distance > 0)) return "";
+    var nearLeft = pos.x >= area.x && pos.x <= area.x + distance;
+    var nearRight = pos.x <= area.x + area.width && pos.x >= area.x + area.width - distance;
+    var nearTop = pos.y >= area.y && pos.y <= area.y + distance;
+    var nearBottom = pos.y <= area.y + area.height && pos.y >= area.y + area.height - distance;
+    if (nearLeft && nearTop) return "topLeft";
+    if (nearRight && nearTop) return "topRight";
+    if (nearLeft && nearBottom) return "bottomLeft";
+    if (nearRight && nearBottom) return "bottomRight";
+    if (nearLeft) return "left";
+    if (nearRight) return "right";
+    if (nearBottom) return "bottom";
+    return "";
+}
+
+/**
+ * Half-screen rect for an edge, quarter rect for a corner — matching the
+ * 8 quick tiles. Returns null for "" / "top".
+ * @param {string} edge
+ * @param {{x: number, y: number, width: number, height: number}} area
+ * @returns {({x: number, y: number, width: number, height: number}|null)}
+ */
+function edgeRect(edge, area) {
+    if (!area) return null;
+    var hw = area.width / 2, hh = area.height / 2;
+    switch (edge) {
+        case "left": return { x: area.x, y: area.y, width: hw, height: area.height };
+        case "right": return { x: area.x + hw, y: area.y, width: hw, height: area.height };
+        case "bottom": return { x: area.x, y: area.y + hh, width: area.width, height: hh };
+        case "topLeft": return { x: area.x, y: area.y, width: hw, height: hh };
+        case "topRight": return { x: area.x + hw, y: area.y, width: hw, height: hh };
+        case "bottomLeft": return { x: area.x, y: area.y + hh, width: hw, height: hh };
+        case "bottomRight": return { x: area.x + hw, y: area.y + hh, width: hw, height: hh };
+        default: return null;
+    }
+}
+
 // Whether the group already sits on top: the trigger first, then exactly the
 // members in any order.
 /**
@@ -1689,7 +1738,7 @@ function jsonCardsForScreen(layouts, screenName) {
             var zone = layout.zones[z];
             if (!zone || zone.kind !== "quick" || typeof zone.slot !== "string" ||
                 ZONE_IDS.indexOf(zone.slot) < 0) { ok = false; break; }
-            zones.push({ id: zone.slot });
+            zones.push({ id: zone.slot, icon: typeof zone.icon === "string" ? zone.icon : "" });
         }
         if (ok) out.push({ id: layout.id, zones: zones });
     }

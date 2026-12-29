@@ -53,17 +53,18 @@ test('every main.xml entry has a kcfg_ widget and vice versa', () => {
     for (const [k, e] of Object.entries(entries)) {
         const cls = new RegExp(`class="(\\w+)"\\s+name="kcfg_${k}"`).exec(ui)
         assert.ok(cls, `widget for ${k}`)
-        const want = e.type === 'Bool' ? 'QCheckBox' : SLOT_KEY.test(k) ? 'QComboBox' : 'QSpinBox'
+        const want = e.type === 'Bool' ? 'QCheckBox' : e.type === 'String' ? 'QLineEdit' : SLOT_KEY.test(k) ? 'QComboBox' : 'QSpinBox'
         assert.equal(cls[1], want, `${k} widget class`)
     }
 })
 
 test('main.xml defaults equal the readSetting defaults in main.qml', () => {
     const q = qmlDefaults()
-    assert.equal(Object.keys(q).length, 25)
+    assert.equal(Object.keys(q).length, 28)
     for (let n = 1; n <= 7; n++) assert.ok(`layoutSlot${n}` in q, `layoutSlot${n} read`)
     for (const [k, def] of Object.entries(q)) {
         assert.ok(entries[k], `${k} missing from main.xml`)
+        if (k === 'layoutsJson') { assert.equal(entries[k].def, '', 'layoutsJson empty default'); assert.equal(def, '""', 'layoutsJson qml default'); continue }
         assert.equal(entries[k].def, def, `${k} default`)
     }
 })
@@ -145,7 +146,7 @@ test('every setting has a tooltip on its label and its widget, wrapped to a read
         }
         checked++
     }
-    assert.equal(checked, 25)
+    assert.equal(checked, 28)
 })
 
 // The text of a widget's string property, XML-unescaped.
@@ -304,7 +305,7 @@ test('the card position rows come in order, after the explanation, and the card 
     const slots = [1, 2, 3, 4, 5, 6, 7].map((n) => at(`kcfg_layoutSlot${n}`))
     slots.forEach((p, i) => assert.ok(p > 0 && (i === 0 || p > slots[i - 1]), `kcfg_layoutSlot${i + 1} in order`))
     assert.ok(at('cardsNote') < slots[0], 'the explanation comes before the drop-downs')
-    assert.doesNotMatch(ui, /kcfg_layout(?!Slot)\w+/, 'no card check box left')
+    assert.doesNotMatch(ui, /kcfg_layout(?!Slot|sJson)\w+/, 'no card check box left')
     assert.equal(prop(widgetBlock('cardsNote'), 'text'), 'The popup shows these cards from left to right, in this ' +
         'order (top to bottom). Choose None to leave a position empty; the cards close up. A card chosen twice is shown once.')
 })

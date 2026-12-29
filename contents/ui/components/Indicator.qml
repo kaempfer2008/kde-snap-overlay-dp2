@@ -11,6 +11,7 @@
 // outline in the panel's colour, so it reads as lying on top.
 import QtQuick
 import QtQuick.Shapes
+import org.kde.kirigami as Kirigami
 
 import "../../code/main.js" as Logic
 
@@ -81,6 +82,23 @@ Item {
                         startX: 4; startY: cell.height - 4
                         PathLine { x: cell.width - 4; y: 4 }
                     }
+                }
+                // Per-zone icon (Phase 3): icon-theme name via Kirigami.Icon,
+                // numeric zone indices via Text (Kirigami.Icon takes names
+                // only). Purely visual — hit-testing uses the cell rect.
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    source: modelData.icon || ""
+                    visible: !!modelData.icon && !/^\d+$/.test(modelData.icon)
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: modelData.icon || ""
+                    visible: !!modelData.icon && /^\d+$/.test(modelData.icon)
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 12
                 }
             }
         }

@@ -11,6 +11,16 @@
             <label>JSON layouts (per-monitor, quick/rect zones; empty = upstream slot cards)</label>
             <default></default>
         </entry>
+        <entry name="edgeMarking" type="Bool">
+            <label>Highlight edge/corner proximity while dragging (testweise)</label>
+            <default>false</default>
+        </entry>
+        <entry name="edgeMarkingDistance" type="Int">
+            <label>Edge marking distance (px)</label>
+            <default>20</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
         <entry name="layoutSlot1" type="Int">
             <label>1st card</label>
             <default>0</default>

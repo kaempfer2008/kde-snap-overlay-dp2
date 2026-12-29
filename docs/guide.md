@@ -35,6 +35,9 @@ qdbus6 org.kde.KWin /KWin reconfigure
 | `layoutSlot5`        | 7       | 0–7 | The 5th card |
 | `layoutSlot6`        | 7       | 0–7 | The 6th card |
 | `layoutSlot7`        | 7       | 0–7 | The 7th card |
+| `layoutsJson`         |         | — | JSON layouts per monitor (quick/rect zones, per-zone `icon`); empty falls back to the layout cards |
+| `edgeMarking`        | false   | — | Highlight half/quarter screen near left/right/bottom edges and corners while dragging (visual only) |
+| `edgeMarkingDistance`| 20      | 0–100 | Distance (px) for edge marking |
 | `customCard`         | false   | — | Show your Meta+T layout: adds KDE's own tiling layout, the one you edit with Meta+T, as the last card (see Your Meta+T layout) |
 | `activationDistance` | 150     | 100–400 | Band below the top edge (px) in which the popup appears |
 | `topGap`             | 25      | 0–(activationDistance−84−frame) | Resting offset between the top edge and the popup panel. The maximum keeps the whole card row inside the trigger band: 84 px of cards (at their smallest) and padding plus the theme's dialog frame (4 px with Breeze, so 62 by default) |

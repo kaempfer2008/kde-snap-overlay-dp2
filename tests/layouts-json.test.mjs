@@ -130,12 +130,12 @@ test('layoutForScreen: named screens plus "*" layouts, in file order', () => {
 test('jsonCardsForScreen: quick-only layouts become cards, rect layouts skipped', () => {
     const parsed = Logic.parseLayoutsJson(validJson)
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-1'),
-        [{ id: 'dp1-standard', zones: [{ id: 'left' }, { id: 'right' }] },
-         { id: 'all', zones: [{ id: 'topLeft' }] }])
+        [{ id: 'dp1-standard', zones: [{ id: 'left', icon: '' }, { id: 'right', icon: 'left' }] },
+         { id: 'all', zones: [{ id: 'topLeft', icon: '' }] }])
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-2'),
-        [{ id: 'all', zones: [{ id: 'topLeft' }] }])
+        [{ id: 'all', zones: [{ id: 'topLeft', icon: '' }] }])
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'HDMI-A-1'),
-        [{ id: 'all', zones: [{ id: 'topLeft' }] }])
+        [{ id: 'all', zones: [{ id: 'topLeft', icon: '' }] }])
 })
 
 test('jsonCardsForScreen: wildcard layouts match every screen', () => {
@@ -143,5 +143,5 @@ test('jsonCardsForScreen: wildcard layouts match every screen', () => {
         { id: 'all', name: 'All', monitors: ['*'],
           zones: [{ kind: 'quick', slot: 'left' }, { kind: 'quick', slot: 'right' }] }]}))
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-2'),
-        [{ id: 'all', zones: [{ id: 'left' }, { id: 'right' }] }])
+        [{ id: 'all', zones: [{ id: 'left', icon: '' }, { id: 'right', icon: '' }] }])
 })

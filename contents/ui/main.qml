@@ -125,6 +125,12 @@ PlasmaCore.Dialog {
     // screen overlay waits, so sweeping across the cards never pops it.
     // 0 = engage instantly (FancyZones' own behavior).
     readonly property int highlightDelay: Logic.clampNumber(readSetting("highlightDelay", 150), 150, 0, 500)
+    // Phase 4 (testweise): highlight left/right/bottom edge and corner
+    // proximity while dragging, in system color. Top stays popup territory.
+    readonly property bool edgeMarking: readSetting("edgeMarking", false)
+    readonly property int edgeMarkingDistance: Logic.clampNumber(readSetting("edgeMarkingDistance", 20), 20, 0, 100)
+    property bool edgeMarkingActive: false
+    property rect edgeMarkingRect: Qt.rect(0, 0, 0, 0)
     // Fade-in duration (ms) of the overlay — FancyZones' FadeInDurationMillis
     // 200, a linear alpha ramp. This is the ONLY animation in the overlay:
     // upstream redraws zone switches instantly and hides instantly, and so
@@ -943,6 +949,8 @@ PlasmaCore.Dialog {
     function clearZoneState() {
         clearSelection()
         fullZone = false
+        edgeMarkingActive = false
+        edgeMarkingRect = Qt.rect(0, 0, 0, 0)
     }
 
     // Keep the mapped dialog the size of its cards, which change with the
@@ -1004,6 +1012,16 @@ PlasmaCore.Dialog {
         var overPopup = fullZone && pos.y >= screenArea.y &&
             pointInRect(pos, g.x - 6, g.y - 6, zoneSelector.width + 12, zoneSelector.height + 12)
         var inBand = showPopup && (overPopup || nearTop)
+        // Phase 4: edge/corner proximity, only outside the top band (popup
+        // precedence) and only while dragging. Visual only — drop stays
+        // native quick-tile.
+        var edge = edgeMarking && !inBand
+            ? Logic.edgeProximity(pos, screenArea, edgeMarkingDistance) : ""
+        var edgeRect = edge ? Logic.edgeRect(edge, screenArea) : null
+        edgeMarkingActive = !!edgeRect
+        if (edgeRect) {
+            edgeMarkingRect = edgeRect
+        }
         if (inBand) {
             // Back inside the band: reveal the selector again. The dialog
             // stays mapped for the whole drag (mapped at the grab, hidden
@@ -2545,7 +2563,7 @@ PlasmaCore.Dialog {
             // the only animation is the content's fade-in.
             readonly property bool engaged: popup.dragging && popup.visible
                 && popup.overlayZone !== "" && popup.zoneOutlineRect.width > 0
-            visible: engaged
+            visible: engaged || popup.edgeMarkingActive
             type: PlasmaCore.Dialog.OnScreenDisplay
             location: PlasmaCore.Types.Desktop
             backgroundHints: PlasmaCore.Types.NoBackground
@@ -2592,9 +2610,9 @@ PlasmaCore.Dialog {
                 // alpha back to 0 immediately (upstream hides instantly) —
                 // otherwise a re-engage during the invisible fade-out would
                 // start mid-way and read as a blink.
-                opacity: zoneOverlay.engaged ? 1 : 0
+                opacity: zoneOverlay.engaged || popup.edgeMarkingActive ? 1 : 0
                 Behavior on opacity {
-                    enabled: zoneOverlay.engaged
+                    enabled: zoneOverlay.engaged || popup.edgeMarkingActive
                     NumberAnimation {
                         duration: popup.overlayFadeIn
                         easing.type: Easing.Linear
@@ -2627,6 +2645,20 @@ PlasmaCore.Dialog {
                             border.width: 2
                         }
                     }
+                }
+
+                // Phase 4 edge marking: half/quarter rect in system color,
+                // drawn only while dragging near an edge/corner.
+                Rectangle {
+                    visible: popup.edgeMarkingActive && popup.edgeMarkingRect.width > 0
+                    x: popup.edgeMarkingRect.x - popup.screenArea.x
+                    y: popup.edgeMarkingRect.y - popup.screenArea.y
+                    width: popup.edgeMarkingRect.width
+                    height: popup.edgeMarkingRect.height
+                    radius: 12
+                    color: overlayHelper.overlayFill
+                    border.color: overlayHelper.overlayBorder
+                    border.width: 2
                 }
 
                 Components.ColorHelper {
