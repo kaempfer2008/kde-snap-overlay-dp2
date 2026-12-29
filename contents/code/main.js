@@ -1546,3 +1546,124 @@ function unfitZones(minFrame, zones) {
 // holding the cards (it may still be dragged onto a lit zone it fits).
 /** @type {string} */
 var UNFIT_CHIP = "Oversized";
+
+// JSON layouts (Phase 1, FORK-SPEC.md): the editable layouts.json source.
+// Pure: no KWin access, so main.qml can load it and fall back to the
+// upstream layoutSlot1..7 cards when it is missing or invalid. All-or-nothing:
+// any validation error returns { layouts: [], errors: [...] }, so the caller
+// can fall back instead of using a partly-valid file. Never throws.
+/** @typedef {{kind: string, slot?: string, x?: number, y?: number, w?: number, h?: number, icon?: string}} JsonLayoutZone */
+/** @typedef {{id: string, name: string, monitors: string[], zones: JsonLayoutZone[]}} JsonLayout */
+/** @typedef {{layouts: JsonLayout[], errors: string[]}} ParsedLayouts */
+
+/**
+ * @param {string} text
+ * @returns {ParsedLayouts}
+ */
+function parseLayoutsJson(text) {
+    /** @type {string[]} */
+    var errors = [];
+    if (typeof text !== "string") {
+        return { layouts: [], errors: ["layouts.json: input is not a string"] };
+    }
+    /** @type {*} */
+    var parsed;
+    try {
+        parsed = JSON.parse(text);
+    } catch (e) {
+        return { layouts: [], errors: ["layouts.json: invalid JSON: " + (e && e.message ? e.message : String(e))] };
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return { layouts: [], errors: ["layouts.json: top level must be an object with a layouts array"] };
+    }
+    if (!Array.isArray(parsed.layouts) || parsed.layouts.length === 0) {
+        return { layouts: [], errors: ["layouts.json: layouts must be a non-empty array"] };
+    }
+    /** @type {string[]} */
+    var seenIds = [];
+    for (var i = 0; i < parsed.layouts.length; i++) {
+        var layout = parsed.layouts[i];
+        var where = "layouts[" + i + "]";
+        if (!layout || typeof layout !== "object" || Array.isArray(layout)) {
+            errors.push(where + ": layout must be an object");
+            continue;
+        }
+        if (typeof layout.id !== "string" || layout.id.length === 0) {
+            errors.push(where + ": id must be a non-empty string");
+        } else if (seenIds.indexOf(layout.id) >= 0) {
+            errors.push(where + ": duplicate id '" + layout.id + "'");
+        } else {
+            seenIds.push(layout.id);
+        }
+        if (typeof layout.name !== "string" || layout.name.length === 0) {
+            errors.push(where + ": name must be a non-empty string");
+        }
+        if (!Array.isArray(layout.monitors) || layout.monitors.length === 0) {
+            errors.push(where + ": monitors must be a non-empty array");
+        } else {
+            for (var m = 0; m < layout.monitors.length; m++) {
+                if (typeof layout.monitors[m] !== "string" || layout.monitors[m].length === 0) {
+                    errors.push(where + ": monitors[" + m + "] must be a non-empty string");
+                }
+            }
+        }
+        if (!Array.isArray(layout.zones) || layout.zones.length === 0) {
+            errors.push(where + ": zones must be a non-empty array");
+            continue;
+        }
+        for (var z = 0; z < layout.zones.length; z++) {
+            var zone = layout.zones[z];
+            var zwhere = where + ".zones[" + z + "]";
+            if (!zone || typeof zone !== "object" || Array.isArray(zone)) {
+                errors.push(zwhere + ": zone must be an object");
+                continue;
+            }
+            if (zone.icon !== undefined && (typeof zone.icon !== "string" || zone.icon.length === 0)) {
+                errors.push(zwhere + ": icon must be a non-empty string when present");
+            }
+            if (zone.kind === "quick") {
+                if (typeof zone.slot !== "string" || ZONE_IDS.indexOf(zone.slot) < 0) {
+                    errors.push(zwhere + ": quick slot must be one of " + ZONE_IDS.join(", "));
+                }
+            } else if (zone.kind === "rect") {
+                var fields = ["x", "y", "w", "h"];
+                var bad = false;
+                for (var f = 0; f < fields.length; f++) {
+                    if (typeof zone[fields[f]] !== "number" || !isFinite(zone[fields[f]])) {
+                        errors.push(zwhere + ": rect " + fields[f] + " must be a finite number");
+                        bad = true;
+                    }
+                }
+                if (!bad) {
+                    if (zone.x < 0) errors.push(zwhere + ": rect x must be >= 0");
+                    if (zone.y < 0) errors.push(zwhere + ": rect y must be >= 0");
+                    if (zone.w <= 0) errors.push(zwhere + ": rect w must be > 0");
+                    if (zone.h <= 0) errors.push(zwhere + ": rect h must be > 0");
+                    if (zone.x + zone.w > 100) errors.push(zwhere + ": rect x + w must be <= 100");
+                    if (zone.y + zone.h > 100) errors.push(zwhere + ": rect y + h must be <= 100");
+                }
+            } else {
+                errors.push(zwhere + ": kind must be 'quick' or 'rect'");
+            }
+        }
+    }
+    if (errors.length > 0) return { layouts: [], errors: errors };
+    return { layouts: parsed.layouts, errors: [] };
+}
+
+/**
+ * The layouts for one screen: those naming it, plus those naming "*"
+ * (all screens), in file order. A non-array input or a layout without a
+ * monitors array matches nothing.
+ * @param {JsonLayout[]} layouts
+ * @param {string} screenName
+ * @returns {JsonLayout[]}
+ */
+function layoutForScreen(layouts, screenName) {
+    if (!Array.isArray(layouts)) return [];
+    return layouts.filter(function (layout) {
+        return !!layout && Array.isArray(layout.monitors) &&
+            (layout.monitors.indexOf("*") >= 0 ||
+                (typeof screenName === "string" && layout.monitors.indexOf(screenName) >= 0));
+    });
+}
