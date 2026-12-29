@@ -1667,3 +1667,31 @@ function layoutForScreen(layouts, screenName) {
                 (typeof screenName === "string" && layout.monitors.indexOf(screenName) >= 0));
     });
 }
+
+/**
+ * JSON layouts for one screen as popup cards. Only layouts whose zones are
+ * all `quick` become cards (rect zones need the Tile-tree path, Phase 3/6);
+ * layouts with any rect zone are skipped, so a JSON file with only rect
+ * layouts falls back to the upstream slot cards.
+ * @param {JsonLayout[]} layouts
+ * @param {string} screenName
+ * @returns {LayoutDef[]}
+ */
+function jsonCardsForScreen(layouts, screenName) {
+    var out = [];
+    var forScreen = layoutForScreen(layouts, screenName);
+    for (var i = 0; i < forScreen.length; i++) {
+        var layout = forScreen[i];
+        if (!Array.isArray(layout.zones) || layout.zones.length === 0) continue;
+        var zones = [];
+        var ok = true;
+        for (var z = 0; z < layout.zones.length; z++) {
+            var zone = layout.zones[z];
+            if (!zone || zone.kind !== "quick" || typeof zone.slot !== "string" ||
+                ZONE_IDS.indexOf(zone.slot) < 0) { ok = false; break; }
+            zones.push({ id: zone.slot });
+        }
+        if (ok) out.push({ id: layout.id, zones: zones });
+    }
+    return out;
+}

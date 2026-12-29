@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 const ROOT = process.env.KSO_ROOT || fileURLToPath(new URL('..', import.meta.url))
 const Logic = new Function(readFileSync(ROOT + '/contents/code/main.js', 'utf8')
     .replace(/^\s*\.pragma library.*$/m, '') +
-    '\nreturn { parseLayoutsJson, layoutForScreen }')()
+    '\nreturn { parseLayoutsJson, layoutForScreen, jsonCardsForScreen }')()
 
 const validJson = JSON.stringify({
     layouts: [
@@ -125,4 +125,23 @@ test('layoutForScreen: named screens plus "*" layouts, in file order', () => {
     assert.deepEqual(Logic.layoutForScreen([], 'DP-1'), [])
     assert.deepEqual(Logic.layoutForScreen(null, 'DP-1'), [])
     assert.deepEqual(Logic.layoutForScreen(layouts, undefined).map((l) => l.id), ['all'])
+})
+
+test('jsonCardsForScreen: quick-only layouts become cards, rect layouts skipped', () => {
+    const parsed = Logic.parseLayoutsJson(validJson)
+    assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-1'),
+        [{ id: 'dp1-standard', zones: [{ id: 'left' }, { id: 'right' }] },
+         { id: 'all', zones: [{ id: 'topLeft' }] }])
+    assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-2'),
+        [{ id: 'all', zones: [{ id: 'topLeft' }] }])
+    assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'HDMI-A-1'),
+        [{ id: 'all', zones: [{ id: 'topLeft' }] }])
+})
+
+test('jsonCardsForScreen: wildcard layouts match every screen', () => {
+    const parsed = Logic.parseLayoutsJson(JSON.stringify({ layouts: [
+        { id: 'all', name: 'All', monitors: ['*'],
+          zones: [{ kind: 'quick', slot: 'left' }, { kind: 'quick', slot: 'right' }] }]}))
+    assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-2'),
+        [{ id: 'all', zones: [{ id: 'left' }, { id: 'right' }] }])
 })

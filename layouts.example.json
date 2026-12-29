@@ -1,0 +1,31 @@
+{
+  "layouts": [
+    {
+      "id": "dp1-standard",
+      "name": "Standard",
+      "monitors": ["DP-1"],
+      "zones": [
+        { "kind": "quick", "slot": "left", "icon": "left" },
+        { "kind": "quick", "slot": "right", "icon": "right" }
+      ]
+    },
+    {
+      "id": "dp2-rows",
+      "name": "Hochkant 3x1/3",
+      "monitors": ["DP-2"],
+      "zones": [
+        { "kind": "rect", "x": 0, "y": 0, "w": 100, "h": 33, "icon": "1" },
+        { "kind": "rect", "x": 0, "y": 33, "w": 100, "h": 33, "icon": "2" },
+        { "kind": "rect", "x": 0, "y": 66, "w": 100, "h": 34, "icon": "3" }
+      ]
+    },
+    {
+      "id": "all",
+      "name": "All screens",
+      "monitors": ["*"],
+      "zones": [
+        { "kind": "quick", "slot": "topLeft" }
+      ]
+    }
+  ]
+}

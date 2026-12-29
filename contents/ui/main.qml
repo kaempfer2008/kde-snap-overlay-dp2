@@ -184,7 +184,14 @@ PlasmaCore.Dialog {
     // the divider of the Meta+T card, always the last one).
     readonly property var slotCards: Logic.slotLayouts(Logic.SLOT_KEYS.map(
         function (key, i) { return readSetting(key, Logic.SLOT_DEFAULTS[i]) }))
-    readonly property var layouts: customLayout ? slotCards.concat([customLayout.card]) : slotCards
+    // Fork: JSON layouts (layoutsJson, like KZones) for the drag screen.
+    // Quick-only layouts become cards; rect layouts are deferred (Phase 3/6).
+    // Invalid/missing JSON falls back to the upstream slot cards.
+    readonly property var jsonCards: Logic.jsonCardsForScreen(
+        Logic.parseLayoutsJson(readSetting("layoutsJson", "")).layouts,
+        dragScreen ? dragScreen.name : "")
+    readonly property var layouts: (jsonCards.length > 0 ? jsonCards : slotCards)
+        .concat(customLayout ? [customLayout.card] : [])
     readonly property var grid: Logic.cardGrid(layouts.length, screenArea.width, cardW, gap,
         2 * pad + frameWidth + 20 + (customLayout ? gap + Logic.DIVIDER_W : 0))
     // Visible sliver while the popup peeks (KZones showed 15px of panel).

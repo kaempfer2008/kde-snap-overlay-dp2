@@ -7,6 +7,10 @@
             <label>Show the popup when you drag a window to the top of the screen</label>
             <default>true</default>
         </entry>
+        <entry name="layoutsJson" type="String">
+            <label>JSON layouts (per-monitor, quick/rect zones; empty = upstream slot cards)</label>
+            <default></default>
+        </entry>
         <entry name="layoutSlot1" type="Int">
             <label>1st card</label>
             <default>0</default>
