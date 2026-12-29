@@ -127,15 +127,19 @@ test('layoutForScreen: named screens plus "*" layouts, in file order', () => {
     assert.deepEqual(Logic.layoutForScreen(layouts, undefined).map((l) => l.id), ['all'])
 })
 
-test('jsonCardsForScreen: quick-only layouts become cards, rect layouts skipped', () => {
+test('jsonCardsForScreen: quick and rect layouts become cards', () => {
     const parsed = Logic.parseLayoutsJson(validJson)
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-1'),
-        [{ id: 'dp1-standard', zones: [{ id: 'left', icon: '' }, { id: 'right', icon: 'left' }] },
-         { id: 'all', zones: [{ id: 'topLeft', icon: '' }] }])
+        [{ id: 'dp1-standard', zones: [{ id: 'left', kind: 'quick', icon: '' }, { id: 'right', kind: 'quick', icon: 'left' }] },
+         { id: 'all', zones: [{ id: 'topLeft', kind: 'quick', icon: '' }] }])
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-2'),
-        [{ id: 'all', zones: [{ id: 'topLeft', icon: '' }] }])
+        [{ id: 'dp2-rows', zones: [
+            { id: 'rect0', kind: 'rect', frac: { fx: 0, fy: 0, fw: 1, fh: 0.33 }, icon: '1' },
+            { id: 'rect1', kind: 'rect', frac: { fx: 0, fy: 0.33, fw: 1, fh: 0.33 }, icon: '2' },
+            { id: 'rect2', kind: 'rect', frac: { fx: 0, fy: 0.66, fw: 1, fh: 0.34 }, icon: '3' }] },
+         { id: 'all', zones: [{ id: 'topLeft', kind: 'quick', icon: '' }] }])
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'HDMI-A-1'),
-        [{ id: 'all', zones: [{ id: 'topLeft', icon: '' }] }])
+        [{ id: 'all', zones: [{ id: 'topLeft', kind: 'quick', icon: '' }] }])
 })
 
 test('jsonCardsForScreen: wildcard layouts match every screen', () => {
@@ -143,5 +147,5 @@ test('jsonCardsForScreen: wildcard layouts match every screen', () => {
         { id: 'all', name: 'All', monitors: ['*'],
           zones: [{ kind: 'quick', slot: 'left' }, { kind: 'quick', slot: 'right' }] }]}))
     assert.deepEqual(Logic.jsonCardsForScreen(parsed.layouts, 'DP-2'),
-        [{ id: 'all', zones: [{ id: 'left', icon: '' }, { id: 'right', icon: '' }] }])
+        [{ id: 'all', zones: [{ id: 'left', kind: 'quick', icon: '' }, { id: 'right', kind: 'quick', icon: '' }] }])
 })

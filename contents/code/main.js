@@ -1718,10 +1718,10 @@ function layoutForScreen(layouts, screenName) {
 }
 
 /**
- * JSON layouts for one screen as popup cards. Only layouts whose zones are
- * all `quick` become cards (rect zones need the Tile-tree path, Phase 3/6);
- * layouts with any rect zone are skipped, so a JSON file with only rect
- * layouts falls back to the upstream slot cards.
+ * JSON layouts for one screen as popup cards. Quick zones keep their slot
+ * id; rect zones get a unique `rect<index>` id and a `frac` (percent/100),
+ * which zoneFrac renders directly. Rect drops set the window geometry
+ * (Phase 6) instead of a quick-tile slot.
  * @param {JsonLayout[]} layouts
  * @param {string} screenName
  * @returns {LayoutDef[]}
@@ -1736,9 +1736,20 @@ function jsonCardsForScreen(layouts, screenName) {
         var ok = true;
         for (var z = 0; z < layout.zones.length; z++) {
             var zone = layout.zones[z];
-            if (!zone || zone.kind !== "quick" || typeof zone.slot !== "string" ||
-                ZONE_IDS.indexOf(zone.slot) < 0) { ok = false; break; }
-            zones.push({ id: zone.slot, icon: typeof zone.icon === "string" ? zone.icon : "" });
+            if (!zone || typeof zone.icon !== "undefined" && (typeof zone.icon !== "string" || zone.icon.length === 0)) { ok = false; break; }
+            if (zone.kind === "quick") {
+                if (typeof zone.slot !== "string" || ZONE_IDS.indexOf(zone.slot) < 0) { ok = false; break; }
+                zones.push({ id: zone.slot, kind: "quick", icon: typeof zone.icon === "string" ? zone.icon : "" });
+            } else if (zone.kind === "rect") {
+                if (typeof zone.x !== "number" || typeof zone.y !== "number" ||
+                    typeof zone.w !== "number" || typeof zone.h !== "number" ||
+                    !isFinite(zone.x) || !isFinite(zone.y) || !isFinite(zone.w) || !isFinite(zone.h) ||
+                    zone.x < 0 || zone.y < 0 || zone.w <= 0 || zone.h <= 0 ||
+                    zone.x + zone.w > 100 || zone.y + zone.h > 100) { ok = false; break; }
+                zones.push({ id: "rect" + z, kind: "rect",
+                    frac: { fx: zone.x / 100, fy: zone.y / 100, fw: zone.w / 100, fh: zone.h / 100 },
+                    icon: typeof zone.icon === "string" ? zone.icon : "" });
+            } else { ok = false; break; }
         }
         if (ok) out.push({ id: layout.id, zones: zones });
     }

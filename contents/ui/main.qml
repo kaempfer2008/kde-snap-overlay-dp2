@@ -325,6 +325,8 @@ PlasmaCore.Dialog {
     property var pendingFromTile: null
     // The Meta+T tile dropped on, null for a quick-tile zone.
     property var pendingCustomTile: null
+    // Rect-zone frac of the chosen zone (Phase 6): drop sets geometry, not a slot.
+    property var pendingRect: null
     // Set while a drop is being finished if KWin itself handled it (a
     // cancel restoring a tile or maximize, or KWin's own edge tiling), so
     // the popup never snaps on top of that.
@@ -1190,6 +1192,11 @@ PlasmaCore.Dialog {
             pendingCardZones = chosenCard ? chosenCard.zones.map(function (z) { return z.id }) : []
             pendingFromTile = dragStartTile
             pendingCustomTile = customTile
+            pendingRect = null
+            if (chosenCard) {
+                var cz = chosenCard.zones.find(function (z) { return z.id === chosen; })
+                if (cz && cz.kind === "rect" && cz.frac) pendingRect = cz.frac
+            }
             // Delay so KWin has committed the drop before we snap the window.
             // restart(), not start(): start() is a no-op on a running timer,
             // which would fire a quick second drop early.
@@ -1224,6 +1231,7 @@ PlasmaCore.Dialog {
         pendingCardZones = []
         pendingFromTile = null
         pendingCustomTile = null
+        pendingRect = null
     }
 
     // A window going away: reset a drag it was the subject of (if its move
@@ -1312,9 +1320,28 @@ PlasmaCore.Dialog {
         var cardZones = pendingCardZones
         var fromTile = pendingFromTile
         var customTile = pendingCustomTile
+        var rect = pendingRect
         clearPending()
         // A new drag started meanwhile: the intent is stale.
         if (dragging || !window) {
+            return
+        }
+        if (rect) {
+            // Rect zone (Phase 6): set geometry on the drop screen, no slot.
+            if (Workspace.activeWindow !== window) {
+                Workspace.activeWindow = window
+            }
+            if (Workspace.activeWindow !== window || !window.setRect) {
+                return
+            }
+            moveToScreen(window, screen)
+            var area = Workspace.clientArea(KWin.MaximizeArea, screen, desktopFor(screen))
+            if (window.setMaximizationMode) {
+                window.setMaximizationMode(0)
+            }
+            window.setRect(Qt.rect(Math.round(area.x + rect.fx * area.width),
+                Math.round(area.y + rect.fy * area.height),
+                Math.round(rect.fw * area.width), Math.round(rect.fh * area.height)))
             return
         }
         var slot = Logic.zoneSlot(zone)
