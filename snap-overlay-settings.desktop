@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=kde-snap-overlay — Layouts
+Exec=/usr/bin/python3 /home/kaempfer/kde-snap-overlay-dp2/snap-overlay-settings.py
+Terminal=false
+Categories=Utility;

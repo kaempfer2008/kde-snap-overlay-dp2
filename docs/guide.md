@@ -97,6 +97,15 @@ Off by default. Tick *Show your Meta+T layout* under *7th card* (or set `customC
 - **Stacked tiles.** When floating tiles lie so close on top of each other that one is hard to hit, the card draws them a little further apart. Only the card does: windows land exactly where your layout says. A window dropped in a tile at the back goes behind the windows in the tiles in front of it, and the preview shows that too.
 - **With the other options.** Size-aware zones dims these tiles too. Snap Assist, auto swap and snap groups are for the other cards' zones only.
 
+## Layout editor
+
+`snap-overlay-settings.py` (GTK4, run with `/usr/bin/python3`) edits the
+`layoutsJson` kwinrc setting — the single source of truth. It validates
+against the same rules as `parseLayoutsJson` in `main.js`, writes with
+`kwriteconfig6`, and reconfigures KWin. Layouts with only `quick` zones
+become popup cards; `rect` layouts are rendered later (Phase 6).
+`layouts.example.json` is the reset template.
+
 ## Snap Assist
 
 Off by default. Tick *Suggest windows for the empty zones after a snap* in the *Snap Assist* group of the settings page (or set `snapAssist` to `true`), then reload KWin's configuration or log in again (see Settings).
