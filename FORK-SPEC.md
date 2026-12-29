@@ -7,11 +7,29 @@ parallel. KZones and FancyKZones stay disabled.
 
 ## Grundfeatures (Phase 1, in dieser Reihenfolge)
 
-1. **Pro-Monitor unabhängige Layouts**
-   - `layoutSlot1..7` sind upstream global. Fork: per-Output-Sets
-     (z. B. `DP-1`: columns/rows/quadrants; `DP-2`: rows + Full/Maximieren).
-   - Gate nach `dragScreen.name` in `Logic.slotLayouts` / `main.qml`.
-   - Meta+T-Karte bleibt pro Output + Virtual-Desktop (upstream-Verhalten).
+1. **Pro-Monitor unabhängige Layouts — JSON, variabel**
+   - Keine fixe Anzahl: Layouts liegen in einer editierbaren JSON-Datei
+     (z. B. `~/.config/kde-snap-overlay/layouts.json`), anfangs per Hand
+     editiert, Reload per `reconfigure`. Custom-Overlay-Editor erst später.
+   - Schema (Entwurf):
+     ```json
+     { "layouts": [
+       { "id": "dp1-standard", "name": "Standard", "monitors": ["DP-1"],
+         "zones": [ {"kind": "quick", "slot": "left"}, {"kind": "quick", "slot": "right"} ] },
+       { "id": "dp2-rows", "name": "Hochkant 3×1/3", "monitors": ["DP-2"],
+         "zones": [ {"kind": "rect", "x": 0, "y": 0, "w": 100, "h": 33, "icon": "1"},
+                     {"kind": "rect", "x": 0, "y": 33, "w": 100, "h": 33, "icon": "2"},
+                     {"kind": "rect", "x": 0, "y": 66, "w": 100, "h": 34, "icon": "3"} ] }
+     ] }
+     ```
+     - `monitors`: `["*"]` = alle, sonst nur die genannten Outputs.
+     - `kind: "quick"` = natives Quick-Tile (`slotWindowQuickTile*`, 8 Slots).
+     - `kind: "rect"` = Prozent-Zone, Drop per Script-gebautem Tile-Baum
+       (`Tile.manage()` / Split), **nicht** Meta+T-Editor.
+     - `icon`: Icon-Theme-Name oder Zonen-Index (Fallback), pro Zone.
+   - Hinzufügen/Löschen/Ändern = JSON editieren. Gate nach
+     `dragScreen.name` in `Logic.slotLayouts` / `main.qml`.
+   - Meta+T-Karte bleibt optional (`customCard`), pro Output + Virtual-Desktop.
 
 2. **Kanten-/Ecken-Markierung in Systemfarbe (testweise)**
    - Bei aktiv gedraggtem Fenster, wenn Cursor nahe einer Kante/Ecke:
@@ -33,12 +51,13 @@ parallel. KZones and FancyKZones stay disabled.
      Quick-Tile. Reveal (retracted → peek → voll), `activationDistance` /
      `showDistance` wie upstream.
 
-5. **Einstellungen-Tab wie midscroll**
-   - Nicht nur KWin-Scripts-Configure-Dropdowns: eigener Settings-Tab
-     (wie `midscroll-settings` / `/etc/midscroll.conf`): Abschnitte
-     pro Monitor, Kanten-Markierung, Icons, Popup, Meta+T-Karte.
-   - Persistenz über `main.xml` (KConfigXT), keine separate Config-Datei
-     als zweite Wahrheitsquelle.
+5. **Einstellungen-Tab wie midscroll (später Custom-Overlay)**
+   - Anfänglich: Layouts per JSON editieren (siehe Punkt 1), Einstellungen
+     per `main.xml` / KWin-Scripts-Configure.
+   - Später: eigener Settings-Tab / Custom-Overlay-Editor (wie
+     `midscroll-settings` / `/etc/midscroll.conf`), der die JSON schreibt.
+   - Keine zweite Wahrheitsquelle: JSON ist die Layout-Quelle, `main.xml`
+     nur für Verhalten (Markierung, Icons, Popup).
 
 ## Nicht in Phase 1
 
